@@ -1,0 +1,65 @@
+name: Build AetherDome Mod (Fabric 1.21.11)
+on: [push]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - name: Generate Custom Pixel Art Textures (16x16)
+        run: |
+          python3 -c '
+          import os, zlib, struct
+          def write_png(path, w, h, pixels):
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              raw = b"".join(b"\x00" + b"".join(struct.pack("BBBB", *pixels[y*w+x]) for x in range(w)) for y in range(h))
+              def chunk(tag, data):
+                  return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+              ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
+              with open(path, "wb") as f:
+                  f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+          palettes = [
+              ((30, 50, 110, 255), (100, 190, 255, 255)),  # 1. Перестановка мест
+              ((40, 80, 90, 255), (130, 255, 230, 255)),   # 2. Векторный захват
+              ((70, 75, 95, 255), (220, 240, 255, 255)),   # 3. Зеркальный разлом
+              ((60, 25, 95, 255), (200, 110, 255, 255)),   # 4. Гравитационные нити
+              ((95, 65, 25, 255), (255, 200, 80, 255)),    # 5. Фантомные стены
+              ((25, 70, 65, 255), (90, 245, 195, 255)),    # 6. Эхо действий
+              ((85, 20, 45, 255), (255, 80, 140, 255)),    # 7. Орбитальный вихрь
+              ((50, 35, 85, 255), (170, 140, 255, 255))    # 8. Искажение масштаба
+          ]
+          for i, (bg, fg) in enumerate(palettes, 1):
+              b_pix = []
+              for y in range(16):
+                  for x in range(16):
+                      edge = (x in (0, 15) or y in (0, 15) or (x == y and 3 < x < 12) or (x + y == 15 and 3 < x < 12))
+                      b_pix.append(fg if edge else bg)
+              write_png(f"src/main/resources/assets/aetherdome/textures/block/dome_block_{i}.png", 16, 16, b_pix)
+
+              i_pix = []
+              for y in range(16):
+                  for x in range(16):
+                      d = abs(x - 7.5) + abs(y - 7.5)
+                      if 4.5 <= d <= 6.5: i_pix.append(fg)
+                      elif d < 3.0: i_pix.append(bg)
+                      else: i_pix.append((0, 0, 0, 0))
+              write_png(f"src/main/resources/assets/aetherdome/textures/item/domain_seal_{i}.png", 16, 16, i_pix)
+          '
+      - name: Build Mod with Gradle
+        run: |
+          gradle wrapper --gradle-version 8.12
+          chmod +x gradlew
+          ./gradlew build
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: AetherDome v1.0.0 (Fabric 1.21.11)
+          files: build/libs/aetherdome-1.0.0.jar
