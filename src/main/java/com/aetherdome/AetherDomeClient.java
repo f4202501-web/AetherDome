@@ -13,23 +13,23 @@ public class AetherDomeClient implements ClientModInitializer {
     private static final KeyMapping.Category AETHER_CATEGORY = KeyMapping.Category.register(
         Identifier.fromNamespaceAndPath("aetherdome", "techniques")
     );
-    private static KeyMapping keyTechR;
-    private static KeyMapping keyTechG;
+    private static KeyMapping keyTechZh; // Клавиша Ж
+    private static KeyMapping keyTechE;  // Клавиша Э
 
     @Override
     public void onInitializeClient() {
-        keyTechR = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-            "key.aetherdome.tech_r", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, AETHER_CATEGORY
+        keyTechZh = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+            "key.aetherdome.tech_r", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_SEMICOLON, AETHER_CATEGORY
         ));
-        keyTechG = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-            "key.aetherdome.tech_g", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, AETHER_CATEGORY
+        keyTechE = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+            "key.aetherdome.tech_g", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_APOSTROPHE, AETHER_CATEGORY
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (keyTechR.consumeClick()) {
+            while (keyTechZh.consumeClick()) {
                 ClientPlayNetworking.send(new AetherDomeMod.TechPayload(false));
             }
-            while (keyTechG.consumeClick()) {
+            while (keyTechE.consumeClick()) {
                 ClientPlayNetworking.send(new AetherDomeMod.TechPayload(true));
             }
         });
