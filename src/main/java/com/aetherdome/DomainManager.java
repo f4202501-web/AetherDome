@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -25,9 +24,9 @@ public class DomainManager {
         public final UUID ownerId;
         public final ServerLevel level;
         public final BlockPos center;
-        public final int type; // 1..8
+        public final int type;
         public final int radius = 14;
-        public int ticksLeft = 600; // 30 секунд
+        public int ticksLeft = 600;
         public final Map<BlockPos, BlockState> savedBlocks = new HashMap<>();
         public final List<BlockPos> tempWalls = new ArrayList<>();
         public final Map<UUID, Vec3> echoHistory = new HashMap<>();
@@ -52,7 +51,7 @@ public class DomainManager {
             return;
         }
 
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = (ServerLevel) player.level();
         BlockPos center = player.blockPosition();
         ActiveDomain dom = new ActiveDomain(id, level, center, type);
         Block wallBlock = AetherDomeMod.DOME_BLOCKS[type - 1];
@@ -256,7 +255,7 @@ public class DomainManager {
         }
         cdMap.put(player.getUUID(), now);
 
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = (ServerLevel) player.level();
         Vec3 look = player.getLookAngle();
         List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(14), e -> e != player && e.isAlive());
         near.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
