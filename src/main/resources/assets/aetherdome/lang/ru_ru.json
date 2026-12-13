@@ -1,0 +1,21 @@
+{
+  "item.aetherdome.domain_seal_1": "Печать: Сфера Перестановки Мест",
+  "item.aetherdome.domain_seal_2": "Печать: Купол Векторного Захвата",
+  "item.aetherdome.domain_seal_3": "Печать: Зеркальный Разлом",
+  "item.aetherdome.domain_seal_4": "Печать: Поле Гравитационных Нитей",
+  "item.aetherdome.domain_seal_5": "Печать: Арена Фантомных Стен",
+  "item.aetherdome.domain_seal_6": "Печать: Купол Эха Действий",
+  "item.aetherdome.domain_seal_7": "Печать: Орбитальный Вихрь",
+  "item.aetherdome.domain_seal_8": "Печать: Сфера Искажения Масштаба",
+  "block.aetherdome.dome_block_1": "Барьер Перестановки",
+  "block.aetherdome.dome_block_2": "Барьер Вектора",
+  "block.aetherdome.dome_block_3": "Барьер Зазеркалья",
+  "block.aetherdome.dome_block_4": "Барьер Нитей",
+  "block.aetherdome.dome_block_5": "Барьер Архитектора",
+  "block.aetherdome.dome_block_6": "Барьер Эха",
+  "block.aetherdome.dome_block_7": "Барьер Сингулярности",
+  "block.aetherdome.dome_block_8": "Барьер Искажения",
+  "key.categories.aetherdome": "AetherDome — Техники Территорий",
+  "key.aetherdome.tech_r": "Техника I (Ударный выпад)",
+  "key.aetherdome.tech_g": "Техника II (Контроль пространства)"
+}
