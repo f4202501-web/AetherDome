@@ -19,22 +19,20 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
-import java.util.List;
 import java.util.UUID;
 
 public class AetherDomeMod implements ModInitializer {
@@ -43,7 +41,7 @@ public class AetherDomeMod implements ModInitializer {
     public static final Item[] DOMAIN_SEALS = new Item[8];
 
     public record TechPayload(boolean isTechG) implements CustomPacketPayload {
-        public static final Type<TechPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(MOD_ID, "tech_use"));
+        public static final Type<TechPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MOD_ID, "tech_use"));
         public static final StreamCodec<FriendlyByteBuf, TechPayload> CODEC = StreamCodec.composite(
             ByteBufCodecs.BOOL, TechPayload::isTechG, TechPayload::new
         );
@@ -62,7 +60,7 @@ public class AetherDomeMod implements ModInitializer {
         @Override
         public InteractionResult use(Level level, Player player, InteractionHand hand) {
             ItemStack stack = player.getItemInHand(hand);
-            if (!level.isClientSide && player instanceof ServerPlayer sp) {
+            if (!level.isClientSide() && player instanceof ServerPlayer sp) {
                 if (!isBoundTo(stack, sp.getUUID())) {
                     sp.displayClientMessage(Component.literal("§cЭта Печать запечатана для другого владельца!"), true);
                     return InteractionResult.FAIL;
@@ -76,7 +74,7 @@ public class AetherDomeMod implements ModInitializer {
             CustomData data = stack.get(DataComponents.CUSTOM_DATA);
             if (data == null) return false;
             CompoundTag tag = data.copyTag();
-            return tag.contains("BoundOwner") && tag.getString("BoundOwner").equals(playerId.toString());
+            return tag.contains("BoundOwner") && tag.getString("BoundOwner").orElse("").equals(playerId.toString());
         }
     }
 
@@ -84,7 +82,7 @@ public class AetherDomeMod implements ModInitializer {
     public void onInitialize() {
         for (int i = 0; i < 8; i++) {
             int num = i + 1;
-            ResourceLocation bId = ResourceLocation.fromNamespaceAndPath(MOD_ID, "dome_block_" + num);
+            Identifier bId = Identifier.fromNamespaceAndPath(MOD_ID, "dome_block_" + num);
             ResourceKey<Block> bKey = ResourceKey.create(Registries.BLOCK, bId);
             Block block = new Block(BlockBehaviour.Properties.of()
                 .setId(bKey)
@@ -94,7 +92,7 @@ public class AetherDomeMod implements ModInitializer {
                 .lightLevel(s -> 9));
             DOME_BLOCKS[i] = Registry.register(BuiltInRegistries.BLOCK, bId, block);
 
-            ResourceLocation iId = ResourceLocation.fromNamespaceAndPath(MOD_ID, "domain_seal_" + num);
+            Identifier iId = Identifier.fromNamespaceAndPath(MOD_ID, "domain_seal_" + num);
             ResourceKey<Item> iKey = ResourceKey.create(Registries.ITEM, iId);
             Item item = new DomainSealItem(new Item.Properties().setId(iKey).stacksTo(1), num);
             DOMAIN_SEALS[i] = Registry.register(BuiltInRegistries.ITEM, iId, item);
@@ -118,10 +116,9 @@ public class AetherDomeMod implements ModInitializer {
             });
         });
 
-        // Секретная админская команда (только уровень прав 4 / консоль)
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             dispatcher.register(Commands.literal("aetherdome_grant")
-                .requires(source -> source.hasPermission(4))
+                .requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
                 .then(Commands.argument("target", EntityArgument.player())
                     .then(Commands.argument("type", IntegerArgumentType.integer(1, 8))
                         .executes(ctx -> {
@@ -150,4 +147,3 @@ public class AetherDomeMod implements ModInitializer {
         });
     }
 }
-
