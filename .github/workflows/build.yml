@@ -1,4 +1,4 @@
-name: Build AetherDome Mod (Fabric 1.21.11)
+name: Build AetherDome v2.0 (Fabric 1.21.11)
 on: [push]
 permissions:
   contents: write
@@ -12,10 +12,10 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-      - name: Generate Custom Textures & Models (No Vanilla Assets)
+      - name: Generate Cosmic Runic Textures (16x16)
         run: |
           python3 -c '
-          import os, zlib, struct, json
+          import os, zlib, struct, json, random
 
           def write_png(path, w, h, pixels):
               os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -32,48 +32,46 @@ jobs:
                   json.dump(obj, f, indent=2)
 
           palettes = [
-              ((30, 50, 110, 255), (100, 190, 255, 255)),
-              ((40, 80, 90, 255), (130, 255, 230, 255)),
-              ((70, 75, 95, 255), (220, 240, 255, 255)),
-              ((60, 25, 95, 255), (200, 110, 255, 255)),
-              ((95, 65, 25, 255), (255, 200, 80, 255)),
-              ((25, 70, 65, 255), (90, 245, 195, 255)),
-              ((85, 20, 45, 255), (255, 80, 140, 255)),
-              ((50, 35, 85, 255), (170, 140, 255, 255))
+              ((10, 14, 28, 255), (70, 160, 255, 255)),   # 1. Сфера Перестановки
+              ((10, 24, 28, 255), (80, 240, 210, 255)),   # 2. Векторный Захват
+              ((18, 18, 26, 255), (210, 230, 255, 255)),  # 3. Зеркальный Разлом
+              ((22, 10, 34, 255), (190, 90, 255, 255)),   # 4. Гравитационные Нити
+              ((28, 18, 10, 255), (255, 185, 60, 255)),   # 5. Фантомные Стены
+              ((10, 26, 22, 255), (70, 235, 175, 255)),   # 6. Эхо Действий
+              ((30, 8, 18, 255), (255, 65, 125, 255)),    # 7. Орбитальный Вихрь
+              ((16, 12, 32, 255), (155, 120, 255, 255))   # 8. Искажение Масштаба
           ]
 
           base = "src/main/resources/assets/aetherdome"
           for i, (bg, fg) in enumerate(palettes, 1):
+              rnd = random.Random(i * 77)
               b_pix = []
               for y in range(16):
                   for x in range(16):
-                      edge = (x in (0, 15) or y in (0, 15) or (x == y and 3 < x < 12) or (x + y == 15 and 3 < x < 12))
-                      b_pix.append(fg if edge else bg)
+                      if x in (0, 15) or y in (0, 15):
+                          b_pix.append((bg[0]+14, bg[1]+14, bg[2]+20, 255))
+                      elif rnd.random() < 0.08:
+                          b_pix.append(fg)
+                      elif rnd.random() < 0.18:
+                          b_pix.append((bg[0]+8, bg[1]+8, bg[2]+12, 255))
+                      else:
+                          b_pix.append(bg)
               write_png(f"{base}/textures/block/dome_block_{i}.png", 16, 16, b_pix)
 
               i_pix = []
               for y in range(16):
                   for x in range(16):
-                      d = abs(x - 7.5) + abs(y - 7.5)
-                      if 4.5 <= d <= 6.5: i_pix.append(fg)
-                      elif d < 3.0: i_pix.append(bg)
+                      d = ((x - 7.5)**2 + (y - 7.5)**2) ** 0.5
+                      if 5.2 <= d <= 6.6: i_pix.append(fg)
+                      elif 3.2 <= d < 5.2: i_pix.append(bg)
+                      elif d < 2.2: i_pix.append((255, 255, 255, 255))
                       else: i_pix.append((0, 0, 0, 0))
               write_png(f"{base}/textures/item/domain_seal_{i}.png", 16, 16, i_pix)
 
-              write_json(f"{base}/blockstates/dome_block_{i}.json", {
-                  "variants": {"": {"model": f"aetherdome:block/dome_block_{i}"}}
-              })
-              write_json(f"{base}/models/block/dome_block_{i}.json", {
-                  "parent": "minecraft:block/cube_all",
-                  "textures": {"all": f"aetherdome:block/dome_block_{i}"}
-              })
-              write_json(f"{base}/models/item/domain_seal_{i}.json", {
-                  "parent": "minecraft:item/generated",
-                  "textures": {"layer0": f"aetherdome:item/domain_seal_{i}"}
-              })
-              write_json(f"{base}/items/domain_seal_{i}.json", {
-                  "model": {"type": "minecraft:model", "model": f"aetherdome:item/domain_seal_{i}"}
-              })
+              write_json(f"{base}/blockstates/dome_block_{i}.json", {"variants": {"": {"model": f"aetherdome:block/dome_block_{i}"}}})
+              write_json(f"{base}/models/block/dome_block_{i}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": f"aetherdome:block/dome_block_{i}"}})
+              write_json(f"{base}/models/item/domain_seal_{i}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"aetherdome:item/domain_seal_{i}"}})
+              write_json(f"{base}/items/domain_seal_{i}.json", {"model": {"type": "minecraft:model", "model": f"aetherdome:item/domain_seal_{i}"}})
           '
       - name: Build Mod with Gradle
         run: |
@@ -83,6 +81,6 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: AetherDome v1.0.0 (Fabric 1.21.11)
+          tag_name: v2.0.0
+          name: AetherDome v2.0.0 (Fabric 1.21.11)
           files: build/libs/aetherdome-1.0.0.jar
