@@ -27,7 +27,7 @@ public class DomainManager {
         public final int type;
         public final int radius = 15;
         public int ticksLeft = 700;
-        public int animLayer = -15; // Анимация раскрытия от низа (-15) до верха (+15)
+        public int animLayer = -15;
         public final Map<BlockPos, BlockState> savedBlocks = new HashMap<>();
         public final List<BlockPos> tempWalls = new ArrayList<>();
         public final Map<UUID, Vec3> echoHistory = new HashMap<>();
@@ -123,7 +123,6 @@ public class DomainManager {
         while (it.hasNext()) {
             ActiveDomain dom = it.next().getValue();
 
-            // Плавная анимация раскрытия купола (по 2 слоя каждый тик = 0.75 сек на весь купол)
             if (dom.animLayer <= dom.radius) {
                 buildDomeLayer(dom, dom.animLayer++);
                 if (dom.animLayer <= dom.radius) buildDomeLayer(dom, dom.animLayer++);
@@ -143,7 +142,6 @@ public class DomainManager {
             AABB box = new AABB(dom.center).inflate(dom.radius - 1);
             List<LivingEntity> targets = dom.level.getEntitiesOfClass(LivingEntity.class, box, e -> !e.getUUID().equals(dom.ownerId) && e.isAlive());
 
-            // Гарантированное попадание (Sure-Hit) каждые 1.5 секунды по ВСЕМ врагам внутри купола
             if (dom.ticksLeft % 30 == 0 && !targets.isEmpty()) {
                 for (LivingEntity e : targets) {
                     e.hurt(dom.level.damageSources().magic(), 6.0f);
@@ -295,7 +293,6 @@ public class DomainManager {
         ActiveDomain activeDom = DOMAINS.get(player.getUUID());
         boolean insideOwnDomain = (activeDom != null && activeDom.center.closerThan(player.blockPosition(), activeDom.radius));
 
-        // Если игрок внутри своего купола — Sure-Hit поражает ВСЕХ врагов внутри барьера!
         AABB searchBox = insideOwnDomain
             ? new AABB(activeDom.center).inflate(activeDom.radius - 1)
             : player.getBoundingBox().inflate(16);
@@ -304,7 +301,7 @@ public class DomainManager {
         near.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
         LivingEntity target = near.isEmpty() ? null : near.get(0);
 
-        if (!isTechE) { // Клавиша Ж — Мощная ударная техника (18 урона, 24 внутри купола)
+        if (!isTechE) {
             float dmg = insideOwnDomain ? 24.0f : 18.0f;
             List<LivingEntity> hitList = insideOwnDomain ? near : (target != null ? List.of(target) : List.of());
 
@@ -323,10 +320,10 @@ public class DomainManager {
                 }
                 hit.hurt(level.damageSources().playerAttack(player), dmg);
                 level.sendParticles(ParticleTypes.EXPLOSION, hit.getX(), hit.getY() + 1, hit.getZ(), 1, 0, 0, 0, 0);
-                level.sendParticles(ParticleTypes.FLASH, hit.getX(), hit.getY() + 1, hit.getZ(), 1, 0, 0, 0, 0);
+                level.sendParticles(ParticleTypes.END_ROD, hit.getX(), hit.getY() + 1, hit.getZ(), 20, 0.4, 0.6, 0.4, 0.15);
             }
             level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 1.0f, 1.2f);
-        } else { // Клавиша Э — Контроль пространства и массовый удар (15 урона)
+        } else {
             if (type == 1 && target != null) {
                 Vec3 pPos = player.position(), tPos = target.position();
                 player.teleportTo(tPos.x, tPos.y, tPos.z);
