@@ -5,6 +5,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.Commands;
@@ -137,6 +138,9 @@ public class AetherDomeMod implements ModInitializer {
                             return 1;
                         }))));
         });
+
+        // Запрещаем ломать блоки активного купола
+        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> !DomainManager.isProtected(pos));
 
         ServerTickEvents.END_SERVER_TICK.register(DomainManager::tickServer);
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
