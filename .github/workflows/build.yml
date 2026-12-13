@@ -75,11 +75,12 @@ jobs:
                   "model": {"type": "minecraft:model", "model": f"aetherdome:item/domain_seal_{i}"}
               })
           '
-      - name: Build Mod with Gradle
+            - name: Build Mod with Gradle
         run: |
-          gradle wrapper --gradle-version 8.12
+          gradle wrapper --gradle-version 9.2.1
           chmod +x gradlew
           ./gradlew build
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
