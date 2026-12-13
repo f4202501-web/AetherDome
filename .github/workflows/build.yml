@@ -12,10 +12,11 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-      - name: Generate Custom Pixel Art Textures (16x16)
+      - name: Generate Custom Textures & Models (No Vanilla Assets)
         run: |
           python3 -c '
-          import os, zlib, struct
+          import os, zlib, struct, json
+
           def write_png(path, w, h, pixels):
               os.makedirs(os.path.dirname(path), exist_ok=True)
               raw = b"".join(b"\x00" + b"".join(struct.pack("BBBB", *pixels[y*w+x]) for x in range(w)) for y in range(h))
@@ -25,23 +26,30 @@ jobs:
               with open(path, "wb") as f:
                   f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
 
+          def write_json(path, obj):
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              with open(path, "w", encoding="utf-8") as f:
+                  json.dump(obj, f, indent=2)
+
           palettes = [
-              ((30, 50, 110, 255), (100, 190, 255, 255)),  # 1. Перестановка мест
-              ((40, 80, 90, 255), (130, 255, 230, 255)),   # 2. Векторный захват
-              ((70, 75, 95, 255), (220, 240, 255, 255)),   # 3. Зеркальный разлом
-              ((60, 25, 95, 255), (200, 110, 255, 255)),   # 4. Гравитационные нити
-              ((95, 65, 25, 255), (255, 200, 80, 255)),    # 5. Фантомные стены
-              ((25, 70, 65, 255), (90, 245, 195, 255)),    # 6. Эхо действий
-              ((85, 20, 45, 255), (255, 80, 140, 255)),    # 7. Орбитальный вихрь
-              ((50, 35, 85, 255), (170, 140, 255, 255))    # 8. Искажение масштаба
+              ((30, 50, 110, 255), (100, 190, 255, 255)),
+              ((40, 80, 90, 255), (130, 255, 230, 255)),
+              ((70, 75, 95, 255), (220, 240, 255, 255)),
+              ((60, 25, 95, 255), (200, 110, 255, 255)),
+              ((95, 65, 25, 255), (255, 200, 80, 255)),
+              ((25, 70, 65, 255), (90, 245, 195, 255)),
+              ((85, 20, 45, 255), (255, 80, 140, 255)),
+              ((50, 35, 85, 255), (170, 140, 255, 255))
           ]
+
+          base = "src/main/resources/assets/aetherdome"
           for i, (bg, fg) in enumerate(palettes, 1):
               b_pix = []
               for y in range(16):
                   for x in range(16):
                       edge = (x in (0, 15) or y in (0, 15) or (x == y and 3 < x < 12) or (x + y == 15 and 3 < x < 12))
                       b_pix.append(fg if edge else bg)
-              write_png(f"src/main/resources/assets/aetherdome/textures/block/dome_block_{i}.png", 16, 16, b_pix)
+              write_png(f"{base}/textures/block/dome_block_{i}.png", 16, 16, b_pix)
 
               i_pix = []
               for y in range(16):
@@ -50,7 +58,22 @@ jobs:
                       if 4.5 <= d <= 6.5: i_pix.append(fg)
                       elif d < 3.0: i_pix.append(bg)
                       else: i_pix.append((0, 0, 0, 0))
-              write_png(f"src/main/resources/assets/aetherdome/textures/item/domain_seal_{i}.png", 16, 16, i_pix)
+              write_png(f"{base}/textures/item/domain_seal_{i}.png", 16, 16, i_pix)
+
+              write_json(f"{base}/blockstates/dome_block_{i}.json", {
+                  "variants": {"": {"model": f"aetherdome:block/dome_block_{i}"}}
+              })
+              write_json(f"{base}/models/block/dome_block_{i}.json", {
+                  "parent": "minecraft:block/cube_all",
+                  "textures": {"all": f"aetherdome:block/dome_block_{i}"}
+              })
+              write_json(f"{base}/models/item/domain_seal_{i}.json", {
+                  "parent": "minecraft:item/generated",
+                  "textures": {"layer0": f"aetherdome:item/domain_seal_{i}"}
+              })
+              write_json(f"{base}/items/domain_seal_{i}.json", {
+                  "model": {"type": "minecraft:model", "model": f"aetherdome:item/domain_seal_{i}"}
+              })
           '
       - name: Build Mod with Gradle
         run: |
